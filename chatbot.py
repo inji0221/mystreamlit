@@ -28,9 +28,9 @@ from info import API_URL, SERVICE_KEY
 
 
 APP_DIR = Path(__file__).resolve().parent
-GUIDES = APP_DIR.parents[1] / "랭체인"
-PDFS = (GUIDES / "관광안내.pdf", GUIDES / "pdf" / "전남_광주_관광_홍보물_10페이지.pdf")
-REGIONAL_CATALOG = GUIDES / "data" / "전남관광지1.csv"
+DATA_DIR = APP_DIR / "data"
+PDFS = (DATA_DIR / "관광안내.pdf", DATA_DIR / "전남_광주_관광_홍보물_10페이지.pdf")
+REGIONAL_CATALOG = DATA_DIR / "전남관광지1.csv"
 FESTIVALS = APP_DIR / "festivals.sqlite3"
 KST = timezone(timedelta(hours=9))
 TOUR_API_SOURCE = "https://www.data.go.kr/data/15101578/openapi.do"
