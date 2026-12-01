@@ -8,14 +8,15 @@ import streamlit as st
 
 DB_PATH = Path(__file__).resolve().with_name("festivals.sqlite3")
 KST = timezone(timedelta(hours=9))
+RECOMMENDATION_WINDOW_DAYS = 40
 
 
 def load_recommended_festivals(today):
     if not DB_PATH.is_file():
         return []
 
-    start = (today - timedelta(days=30)).strftime("%Y%m%d")
-    end = (today + timedelta(days=30)).strftime("%Y%m%d")
+    start = (today - timedelta(days=RECOMMENDATION_WINDOW_DAYS)).strftime("%Y%m%d")
+    end = (today + timedelta(days=RECOMMENDATION_WINDOW_DAYS)).strftime("%Y%m%d")
     with closing(sqlite3.connect(DB_PATH.as_uri() + "?mode=ro", uri=True)) as db:
         festivals = db.execute("""
             WITH candidates AS (
@@ -75,7 +76,7 @@ def home(open_festival_chat):
                         args=(name, start_date),
                     )
         else:
-            st.info("오늘 기준 앞뒤 30일 동안의 축제 일정이 없습니다.")
+            st.info(f"오늘 기준 앞뒤 {RECOMMENDATION_WINDOW_DAYS}일 동안의 축제 일정이 없습니다.")
 
     # 실행 위치와 관계없이 home.py 옆 images 폴더에서 대표 그림을 찾습니다.
     image_path = Path(__file__).resolve().parent / "images" / "jindo_bridge_illustration.png"
