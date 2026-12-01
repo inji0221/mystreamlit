@@ -6,3 +6,12 @@ folium
 streamlit-folium
 openai
 plotly
+langchain-community
+langchain-core
+langchain-openai
+langchain-text-splitters
+langgraph
+faiss-cpu
+rank-bm25
+pydantic>=2
+pypdf

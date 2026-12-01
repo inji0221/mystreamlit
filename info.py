@@ -14,29 +14,38 @@ API_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2"
 # API 응답을 한 시간 동안 캐시해 화면 조작마다 다시 요청하지 않습니다.
 @st.cache_data(ttl=3600)
 def load_data():
-    # 지역 코드 38의 관광지(유형 12)를 첫 페이지에서 최대 1,000개 요청합니다.
+    # 통합특별시 법정동 시도 코드로 전남과 광주의 관광지를 조회합니다.
     params = {
         "serviceKey": SERVICE_KEY,
         "MobileOS": "ETC",
         "MobileApp": "TourDashboard",
         "_type": "json",
-        "areaCode": 38,
+        "lDongRegnCd": "12",
         "contentTypeId": 12,
         "numOfRows": 1000,
         "pageNo": 1,
     }
-    response = requests.get(API_URL, params=params, timeout=30)
-    response.raise_for_status()  # HTTP 오류가 발생하면 화면의 예외 처리로 전달합니다.
-    items = response.json()["response"]["body"].get("items") or {}
-    records = items.get("item", [])
-    # 결과가 한 건(딕셔너리)이어도 목록으로 감싸고, API의 모든 컬럼을 유지합니다.
-    df = pd.DataFrame([records] if isinstance(records, dict) else records)
+    records = []
+    while True:
+        response = requests.get(API_URL, params=params, timeout=30)
+        response.raise_for_status()
+        body = response.json()["response"]["body"]
+        items = body.get("items") or {}
+        page_records = items.get("item", [])
+        if isinstance(page_records, dict):
+            page_records = [page_records]
+        records.extend(page_records)
+        if not page_records or len(records) >= int(body.get("totalCount", len(records))):
+            break
+        params["pageNo"] += 1
+
+    df = pd.DataFrame(records)
     if df.empty:
         return df
-    # 주소의 첫 지역명이 일치하는 관광지만 사용합니다.(홍성군이 코드가 38이지만 전남광주통합특별시가 아닌 경우가 있어 필터링)
-    return df.loc[
-        df["addr1"].fillna("").str.split().str[0].eq("전남광주통합특별시")
-    ].copy()
+    # 통합 전 주소가 남아 있는 관광지도 포함하고 다른 시도의 주소는 제외합니다.
+    prefixes = ("전남광주통합특별시", "전라남도", "전남", "광주광역시", "광주")
+    province = df["addr1"].fillna("").str.split().str[0]
+    return df.loc[province.isin(prefixes)].drop_duplicates(subset="contentid").copy()
 
 # 관광지 이름·주소가 같으면 AI 설명을 1시간 동안 재사용합니다.
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -85,16 +94,17 @@ def info():
     }
     df["type_name"] = df["contenttypeid"].map(type_names)
     
-    # 지역은 API의 areaCode로 제한하고 관광지(12)만 표시합니다.
+    # 관광지(유형 12)만 표시합니다.
     df = df.loc[df["contenttypeid"].eq(12)].copy()
     
-    # 주소에서 시·군 이름을 추출하고 중복을 제거합니다.
-    df["city"] = df["addr1"].str.extract(r"^\S+\s+([가-힣]+[시군])(?:\s|$)", expand=False)
+    # 주소에서 시·군·구를 추출하고 광주 자치구에 지역명을 붙입니다.
+    districts = df["addr1"].str.extract(r"^\S+\s+([가-힣]+[시군구])(?:\s|$)", expand=False)
+    df["city"] = districts.mask(districts.str.endswith("구", na=False), "광주 " + districts)
     cities = sorted(df["city"].dropna().unique())
     
  
  
-    # 시·군 체크박스를 다섯 열에 배치하고 여러 지역을 함께 선택할 수 있게 합니다.
+    # 시·군·구 체크박스를 다섯 열에 배치하고 여러 지역을 함께 선택할 수 있게 합니다.
     selected_cities = []
     with st.popover("원하는 지역 선택하세요", use_container_width=True):
         city_cols = st.columns(5)
