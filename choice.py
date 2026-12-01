@@ -21,9 +21,10 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 
-ROOT = Path(__file__).resolve().parents[2]
-TOUR_CSV = ROOT / "streamlit_test" / "data" / "전남.csv"
-TOUR_DB = ROOT / "관광자동화서비스" / "tour.db"
+APP_DIR = Path(__file__).resolve().parent
+ROOT = APP_DIR.parents[1]
+TOUR_CSV = APP_DIR / "data" / "전남.csv"
+TOUR_DB = APP_DIR / "data" / "tour.db"
 VISION_DIR = ROOT / "vision_lec"
 MISSING_PHOTO = Path(__file__).resolve().with_name("images") / "missing_tour_photo.png"
 MODEL_NAME = "google/vit-base-patch16-224"
