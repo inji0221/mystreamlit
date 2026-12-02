@@ -42,10 +42,10 @@ st.markdown(
 )
 
 # 상단 메뉴를 만들고 선택한 메뉴 이름을 selected에 저장합니다.
-menu_options = ["홈", "관광정보", "선택관광지", "챗봇", "통계"]
+menu_options = ["홈", "관광정보", "관광지를 고르세요", "챗봇(물어봐!)", "통계(축제&방문객)"]
 menu_version = st.session_state.get("menu_version", 0)
 selected = option_menu( 
-    menu_title="전남광주통합특별시 관광지 (여기 어때?) ",
+    menu_title="전남광주통합특별시 (지역 관광정보 안내 서비스) ",
     options=menu_options,
     icons=["house", "info-circle", "map", "chat-dots", "bar-chart"],
     menu_icon="cast",
@@ -66,11 +66,11 @@ if selected =='홈':
     home.home(open_festival_chat)
 elif selected == '관광정보':
     info.info()
-elif selected == '선택관광지':
+elif selected == '관광지를 고르세요':
     choice.main(open_chat)
-elif selected == '챗봇':
+elif selected == '챗봇(물어봐!)':
     from chatbot import chatbot
 
     chatbot(st.session_state.pop("initial_chat_question", None))
-elif selected == '통계':
+elif selected == '통계(축제&방문객)':
     statis_n.statis()

@@ -6,9 +6,7 @@ from io import BytesIO
 from itertools import permutations
 from pathlib import Path
 import re
-from shutil import copytree
 from sqlite3 import connect
-from tempfile import TemporaryDirectory
 from threading import Lock
 from time import sleep
 
@@ -25,6 +23,7 @@ APP_DIR = Path(__file__).resolve().parent
 ROOT = APP_DIR.parents[1]
 TOUR_CSV = APP_DIR / "data" / "전남.csv"
 TOUR_DB = APP_DIR / "data" / "tour.db"
+PHOTO_VECTORS = APP_DIR / "data" / "tour_photo_vectors.npz"
 VISION_DIR = ROOT / "vision_lec"
 MISSING_PHOTO = Path(__file__).resolve().with_name("images") / "missing_tour_photo.png"
 MODEL_NAME = "google/vit-base-patch16-224"
@@ -111,29 +110,11 @@ def read_image(content):
         return ImageOps.exif_transpose(image).convert("RGB")
 
 
-# Chroma에 저장된 이미지 벡터를 정규화해 URL별로 정리합니다.
+# 미리 정규화한 관광지 이미지 벡터를 URL별로 불러옵니다.
 @st.cache_data(show_spinner=False)
 def stored_vectors():
-    import chromadb
-    from chromadb.config import Settings
-
-    # Chroma는 파일을 열 때 쓸 수 있으므로 원본 대신 임시 사본을 읽습니다.
-    with TemporaryDirectory() as temp:
-        path = copytree(VISION_DIR / "mydb", Path(temp) / "index")
-        client = chromadb.PersistentClient(
-            path=str(path), settings=Settings(anonymized_telemetry=False)
-        )
-        result = client.get_collection("jtour_backup_768_ed60384f").get(
-            include=["metadatas", "embeddings"]
-        )
-        client.close()
-    vectors = result["embeddings"]
-    vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True).clip(min=1e-12)
-    return {
-        item["url"].replace("http:", "https:", 1): vector
-        for item, vector in zip(result["metadatas"], vectors)
-        if item.get("url")
-    }
+    with np.load(PHOTO_VECTORS, allow_pickle=False) as data:
+        return dict(zip(data["urls"].tolist(), data["embeddings"]))
 
 
 # URL에서 이미지를 불러와 사진별 특징 벡터를 만듭니다.

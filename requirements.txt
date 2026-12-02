@@ -15,3 +15,9 @@ faiss-cpu
 rank-bm25
 pydantic>=2
 pypdf
+numpy
+Pillow
+transformers==5.21.1
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu; sys_platform == "linux"
+torch==2.14.1; sys_platform != "linux"
